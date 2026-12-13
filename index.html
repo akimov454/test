@@ -28,7 +28,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 16px;
+            margin-bottom: 8px;
         }
         .header h1 { font-size: 20px; font-weight: 700; }
         .badge {
@@ -39,6 +39,12 @@
             padding: 4px 10px;
             border-radius: 999px;
         }
+        .subtitle {
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 14px;
+            line-height: 1.4;
+        }
         .search {
             width: 100%;
             background: var(--card);
@@ -47,32 +53,8 @@
             padding: 12px 14px;
             border-radius: 12px;
             font-size: 14px;
-            margin-bottom: 12px;
+            margin-bottom: 14px;
             outline: none;
-        }
-        .tabs {
-            display: flex;
-            gap: 8px;
-            overflow-x: auto;
-            margin-bottom: 16px;
-            padding-bottom: 4px;
-        }
-        .tab {
-            background: var(--card);
-            border: 1px solid var(--border);
-            color: var(--muted);
-            padding: 7px 14px;
-            border-radius: 10px;
-            font-size: 13px;
-            font-weight: 500;
-            cursor: pointer;
-            white-space: nowrap;
-        }
-        .tab.active {
-            background: var(--accent);
-            color: #052e16;
-            border-color: var(--accent);
-            font-weight: 700;
         }
         .grid { display: flex; flex-direction: column; gap: 12px; }
         .pack-card {
@@ -81,30 +63,37 @@
             border-radius: 16px;
             padding: 14px;
             display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .pack-top {
+            display: flex;
             gap: 12px;
             align-items: center;
         }
         .pack-icon {
-            width: 54px;
-            height: 54px;
+            width: 46px;
+            height: 46px;
             border-radius: 12px;
+            background: #1e3a8a;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 26px;
+            font-size: 22px;
             flex-shrink: 0;
         }
         .pack-info { flex: 1; min-width: 0; }
         .pack-title {
             font-size: 15px;
             font-weight: 600;
-            margin-bottom: 4px;
+            margin-bottom: 3px;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
         .pack-meta { font-size: 12px; color: var(--muted); }
         .dl-btn {
+            width: 100%;
             background: var(--accent);
             color: #052e16;
             border: none;
@@ -113,9 +102,19 @@
             font-size: 13px;
             font-weight: 700;
             cursor: pointer;
-            flex-shrink: 0;
+        }
+        .dl-btn.free {
+            background: rgba(59, 130, 246, 0.2);
+            color: #60a5fa;
+            border: 1px solid rgba(59, 130, 246, 0.4);
         }
         .dl-btn:disabled { opacity: 0.5; }
+        .empty {
+            text-align: center;
+            color: var(--muted);
+            padding: 40px 16px;
+            font-size: 14px;
+        }
         .toast {
             position: fixed;
             bottom: 16px;
@@ -138,17 +137,13 @@
         <h1>MCBE Packs Hub</h1>
         <span class="badge">1.21+ Bedrock</span>
     </div>
+    <p class="subtitle">Выбери ресурспак. Первый пак доступен бесплатно, остальные — после просмотра короткой рекламы.</p>
 
-    <input type="text" id="searchInput" class="search" placeholder="Поиск пака (Crystal, FPS, Sky...)" oninput="render()">
+    <input type="text" id="searchInput" class="search" placeholder="Поиск пака по названию..." oninput="render()">
 
-    <div class="tabs">
-        <button class="tab active" onclick="setTag('all', this)">Все</button>
-        <button class="tab" onclick="setTag('pvp', this)">Crystal PvP</button>
-        <button class="tab" onclick="setTag('fps', this)">FPS Boost</button>
-        <button class="tab" onclick="setTag('sky', this)">Небо / Шейдеры</button>
+    <div class="grid" id="packList">
+        <div class="empty">Загрузка каталога...</div>
     </div>
-
-    <div class="grid" id="packList"></div>
     <div class="toast" id="toast"></div>
 
     <script>
@@ -156,18 +151,11 @@
         tg.ready();
         tg.expand();
 
-        const ADSGRAM_BLOCK_ID = "65345";
+        // ВСТАВЬ СЮДА НОВЫЙ UNIT ID ОТ ADSGRAM
+        const ADSGRAM_BLOCK_ID = "СЮДА_НОВЫЙ_UNIT_ID";
+        const AdController = window.Adsgram ? window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID, debug: false }) : null;
 
-        const packs = [
-            { id: "1", name: "16x Crystal PvP God Pack", tag: "pvp", size: "4.2 MB", dl: "14.2k", icon: "💎", color: "#1e3a8a" },
-            { id: "2", name: "FPS Boost 8x Ultra Smooth", tag: "fps", size: "1.8 MB", dl: "29.5k", icon: "⚡", color: "#14532d" },
-            { id: "3", name: "Midnight Galaxy Sky 32x", tag: "sky", size: "11.4 MB", dl: "8.9k", icon: "🌌", color: "#4c1d95" },
-            { id: "4", name: "No Fire + Short Swords", tag: "pvp", size: "3.1 MB", dl: "19.1k", icon: "🗡️", color: "#7f1d1d" },
-            { id: "5", name: "Potato PC 4x Clean UI", tag: "fps", size: "1.1 MB", dl: "41.0k", icon: "🚀", color: "#713f12" }
-        ];
-
-        const AdController = window.Adsgram ? window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID, debug: true }) : null;
-        let activeTag = 'all';
+        let packs = [];
 
         function showToast(msg) {
             const t = document.getElementById('toast');
@@ -176,73 +164,86 @@
             setTimeout(() => t.style.display = 'none', 4500);
         }
 
-        function setTag(tag, el) {
-            activeTag = tag;
-            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-            el.classList.add('active');
-            render();
+        async function loadPacks() {
+            try {
+                // ?v=Date.now() сбрасывает кэш GitHub Pages, чтобы новые паки появлялись сразу
+                const res = await fetch(`packs.json?v=${Date.now()}`);
+                if (!res.ok) throw new Error("Файл packs.json ещё не создан");
+                packs = await res.json();
+                render();
+            } catch (e) {
+                document.getElementById('packList').innerHTML =
+                    '<div class="empty">Пока нет загруженных паков. Отправь .mcpack файл боту!</div>';
+            }
         }
 
         function render() {
             const q = document.getElementById('searchInput').value.toLowerCase();
             const list = document.getElementById('packList');
-            const filtered = packs.filter(p =>
-                (activeTag === 'all' || p.tag === activeTag) &&
-                p.name.toLowerCase().includes(q)
-            );
+            const filtered = packs.filter(p => p.name.toLowerCase().includes(q));
 
-            list.innerHTML = filtered.map(p => `
+            if (filtered.length === 0) {
+                list.innerHTML = '<div class="empty">Ничего не найдено</div>';
+                return;
+            }
+
+            list.innerHTML = filtered.map((p, index) => {
+                // Самый первый (старый) пак делаем бесплатным без рекламы для прохождения модерации Adsgram (п. 4)
+                const isFree = p.free === true;
+                return `
                 <div class="pack-card">
-                    <div class="pack-icon" style="background:${p.color}">${p.icon}</div>
-                    <div class="pack-info">
-                        <div class="pack-title">${p.name}</div>
-                        <div class="pack-meta">${p.size} • 📥 ${p.dl} скачиваний</div>
+                    <div class="pack-top">
+                        <div class="pack-icon">📦</div>
+                        <div class="pack-info">
+                            <div class="pack-title">${p.name}</div>
+                            <div class="pack-meta">${p.size || 'MCBE Pack'} • ID #${p.id}</div>
+                        </div>
                     </div>
-                    <button class="dl-btn" id="btn-${p.id}" onclick="startDownload('${p.id}')">Скачать</button>
-                </div>
-            `).join('');
+                    <button class="dl-btn ${isFree ? 'free' : ''}" id="btn-${p.id}" onclick="startDownload('${p.id}', ${isFree})">
+                        ${isFree ? '📥 Скачать бесплатно' : '🎬 Смотреть рекламу и скачать'}
+                    </button>
+                </div>`;
+            }).join('');
         }
 
-        function resetBtn(btn) {
-            btn.disabled = false;
-            btn.innerText = "Скачать";
+        function sendPackToBot(packId) {
+            tg.sendData(JSON.stringify({ action: "download", pack_id: String(packId) }));
+            setTimeout(() => tg.close(), 300);
         }
 
-        function startDownload(packId) {
-            const btn = document.getElementById(`btn-${packId}`);
-
+        function startDownload(packId, isFree) {
             if (!tg.initData) {
                 showToast("Открой каталог через кнопку внутри Telegram-бота!");
                 return;
             }
 
+            if (isFree) {
+                sendPackToBot(packId);
+                return;
+            }
+
+            const btn = document.getElementById(`btn-${packId}`);
             if (!AdController) {
-                showToast("Скрипт Adsgram не загрузился. Отключи блокировщик рекламы или смени VPN.");
+                showToast("Скрипт Adsgram не загрузился.");
                 return;
             }
 
             btn.disabled = true;
-            btn.innerText = "Загрузка...";
-
-            const fallbackTimer = setTimeout(() => {
-                resetBtn(btn);
-                showToast("Таймаут ответа от Adsgram. Проверь интернет.");
-            }, 10000);
+            btn.innerText = "Загрузка рекламы...";
 
             AdController.show().then(() => {
-                clearTimeout(fallbackTimer);
-                resetBtn(btn);
-                tg.sendData(JSON.stringify({ action: "download", pack_id: packId }));
-                setTimeout(() => tg.close(), 300);
+                btn.disabled = false;
+                btn.innerText = "🎬 Смотреть рекламу и скачать";
+                sendPackToBot(packId);
             }).catch((err) => {
-                clearTimeout(fallbackTimer);
-                resetBtn(btn);
+                btn.disabled = false;
+                btn.innerText = "🎬 Смотреть рекламу и скачать";
                 const reason = err && err.description ? err.description : "Реклама не досмотрена";
                 showToast(`Ошибка: ${reason}`);
             });
         }
 
-        render();
+        loadPacks();
     </script>
 </body>
 </html>
