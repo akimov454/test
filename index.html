@@ -29,8 +29,14 @@
             justify-content: space-between;
             align-items: center;
             margin-bottom: 8px;
+            gap: 8px;
         }
         .header h1 { font-size: 20px; font-weight: 700; }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
         .badge {
             background: rgba(34, 197, 94, 0.15);
             color: var(--accent);
@@ -38,6 +44,16 @@
             font-weight: 600;
             padding: 4px 10px;
             border-radius: 999px;
+        }
+        .lang-btn {
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 8px;
+            cursor: pointer;
         }
         .subtitle {
             font-size: 12px;
@@ -135,15 +151,16 @@
 
     <div class="header">
         <h1>MCBE Packs Hub</h1>
-        <span class="badge">1.21+ Bedrock</span>
+        <div class="header-right">
+            <span class="badge">1.21+ Bedrock</span>
+            <button class="lang-btn" id="langBtn" onclick="toggleLang()">EN</button>
+        </div>
     </div>
-    <p class="subtitle">Выбери ресурспак. Первый пак доступен бесплатно, остальные — после просмотра короткой рекламы.</p>
+    <p class="subtitle" id="subtitleText"></p>
 
-    <input type="text" id="searchInput" class="search" placeholder="Поиск пака по названию..." oninput="render()">
+    <input type="text" id="searchInput" class="search" oninput="render()">
 
-    <div class="grid" id="packList">
-        <div class="empty">Загрузка каталога...</div>
-    </div>
+    <div class="grid" id="packList"></div>
     <div class="toast" id="toast"></div>
 
     <script>
@@ -155,7 +172,59 @@
         const ADSGRAM_BLOCK_ID = "65354";
         const AdController = window.Adsgram ? window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID, debug: false }) : null;
 
+        const i18n = {
+            ru: {
+                subtitle: "Выбери ресурспак. Первый пак доступен бесплатно, остальные — после просмотра короткой рекламы.",
+                searchPlaceholder: "Поиск пака по названию...",
+                loading: "Загрузка каталога...",
+                emptyNoPacks: "Пока нет загруженных паков. Отправь .mcpack файл боту!",
+                emptyNotFound: "Ничего не найдено",
+                btnFree: "📥 Скачать бесплатно",
+                btnAd: "🎬 Смотреть рекламу и скачать",
+                btnLoadingAd: "Загрузка рекламы...",
+                errNoAdsgram: "Скрипт Adsgram не загрузился.",
+                errAdSkipped: "Реклама не досмотрена",
+                errPrefix: "Ошибка: ",
+                switchLabel: "EN"
+            },
+            en: {
+                subtitle: "Choose a resource pack. The first pack is free, others unlock after watching a short ad.",
+                searchPlaceholder: "Search packs by name...",
+                loading: "Loading catalog...",
+                emptyNoPacks: "No packs uploaded yet. Send a .mcpack file to the bot!",
+                emptyNotFound: "Nothing found",
+                btnFree: "📥 Download Free",
+                btnAd: "🎬 Watch Ad & Download",
+                btnLoadingAd: "Loading ad...",
+                errNoAdsgram: "Adsgram script failed to load.",
+                errAdSkipped: "Ad was not completed",
+                errPrefix: "Error: ",
+                switchLabel: "RU"
+            }
+        };
+
+        // Определяем язык из Telegram или localStorage (СНГ -> ru, остальные -> en)
+        const tgLang = tg.initDataUnsafe?.user?.language_code || navigator.language || "en";
+        const cisLangs = ["ru", "uk", "be", "kk"];
+        let currentLang = localStorage.getItem("mcbe_lang") || (cisLangs.some(l => tgLang.toLowerCase().startsWith(l)) ? "ru" : "en");
+
         let packs = [];
+        let loadFailed = false;
+
+        function applyStaticTexts() {
+            const t = i18n[currentLang];
+            document.documentElement.lang = currentLang;
+            document.getElementById("subtitleText").innerText = t.subtitle;
+            document.getElementById("searchInput").placeholder = t.searchPlaceholder;
+            document.getElementById("langBtn").innerText = t.switchLabel;
+        }
+
+        function toggleLang() {
+            currentLang = currentLang === "ru" ? "en" : "ru";
+            localStorage.setItem("mcbe_lang", currentLang);
+            applyStaticTexts();
+            render();
+        }
 
         function showToast(msg) {
             const t = document.getElementById('toast');
@@ -165,24 +234,33 @@
         }
 
         async function loadPacks() {
+            applyStaticTexts();
+            document.getElementById('packList').innerHTML = `<div class="empty">${i18n[currentLang].loading}</div>`;
             try {
                 const res = await fetch(`packs.json?v=${Date.now()}`);
-                if (!res.ok) throw new Error("Файл packs.json ещё не создан");
+                if (!res.ok) throw new Error("No packs.json");
                 packs = await res.json();
+                loadFailed = false;
                 render();
             } catch (e) {
+                loadFailed = true;
                 document.getElementById('packList').innerHTML =
-                    '<div class="empty">Пока нет загруженных паков. Отправь .mcpack файл боту!</div>';
+                    `<div class="empty">${i18n[currentLang].emptyNoPacks}</div>`;
             }
         }
 
         function render() {
+            const t = i18n[currentLang];
+            if (loadFailed) {
+                document.getElementById('packList').innerHTML = `<div class="empty">${t.emptyNoPacks}</div>`;
+                return;
+            }
             const q = document.getElementById('searchInput').value.toLowerCase();
             const list = document.getElementById('packList');
             const filtered = packs.filter(p => p.name.toLowerCase().includes(q));
 
             if (filtered.length === 0) {
-                list.innerHTML = '<div class="empty">Ничего не найдено</div>';
+                list.innerHTML = `<div class="empty">${t.emptyNotFound}</div>`;
                 return;
             }
 
@@ -198,7 +276,7 @@
                         </div>
                     </div>
                     <button class="dl-btn ${isFree ? 'free' : ''}" id="btn-${p.id}" onclick="startDownload('${p.id}', ${isFree})">
-                        ${isFree ? '📥 Скачать бесплатно' : '🎬 Смотреть рекламу и скачать'}
+                        ${isFree ? t.btnFree : t.btnAd}
                     </button>
                 </div>`;
             }).join('');
@@ -214,6 +292,7 @@
         }
 
         function startDownload(packId, isFree) {
+            const t = i18n[currentLang];
             if (isFree) {
                 sendPackToBot(packId);
                 return;
@@ -221,22 +300,22 @@
 
             const btn = document.getElementById(`btn-${packId}`);
             if (!AdController) {
-                showToast("Скрипт Adsgram не загрузился.");
+                showToast(t.errNoAdsgram);
                 return;
             }
 
             btn.disabled = true;
-            btn.innerText = "Загрузка рекламы...";
+            btn.innerText = t.btnLoadingAd;
 
             AdController.show().then(() => {
                 btn.disabled = false;
-                btn.innerText = "🎬 Смотреть рекламу и скачать";
+                btn.innerText = t.btnAd;
                 sendPackToBot(packId);
             }).catch((err) => {
                 btn.disabled = false;
-                btn.innerText = "🎬 Смотреть рекламу и скачать";
-                const reason = err && err.description ? err.description : "Реклама не досмотрена";
-                showToast(`Ошибка: ${reason}`);
+                btn.innerText = t.btnAd;
+                const reason = err && err.description ? err.description : t.errAdSkipped;
+                showToast(`${t.errPrefix}${reason}`);
             });
         }
 
