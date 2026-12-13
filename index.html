@@ -151,6 +151,7 @@
         tg.ready();
         tg.expand();
 
+        const BOT_USERNAME = "mcbe_dsfsdfpacks_hub_bot";
         const ADSGRAM_BLOCK_ID = "65354";
         const AdController = window.Adsgram ? window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID, debug: false }) : null;
 
@@ -204,16 +205,15 @@
         }
 
         function sendPackToBot(packId) {
-            tg.sendData(JSON.stringify({ action: "download", pack_id: String(packId) }));
-            setTimeout(() => tg.close(), 300);
+            const link = `https://t.me/${BOT_USERNAME}?start=dl_${packId}`;
+            if (tg && tg.openTelegramLink) {
+                tg.openTelegramLink(link);
+            } else {
+                window.location.href = link;
+            }
         }
 
         function startDownload(packId, isFree) {
-            if (!tg.initData) {
-                showToast("Открой каталог через кнопку внутри Telegram-бота!");
-                return;
-            }
-
             if (isFree) {
                 sendPackToBot(packId);
                 return;
