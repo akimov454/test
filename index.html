@@ -156,7 +156,7 @@
         tg.ready();
         tg.expand();
 
-        const ADSGRAM_BLOCK_ID = "61179";
+        const ADSGRAM_BLOCK_ID = "65345";
 
         const packs = [
             { id: "1", name: "16x Crystal PvP God Pack", tag: "pvp", size: "4.2 MB", dl: "14.2k", icon: "💎", color: "#1e3a8a" },
@@ -166,14 +166,14 @@
             { id: "5", name: "Potato PC 4x Clean UI", tag: "fps", size: "1.1 MB", dl: "41.0k", icon: "🚀", color: "#713f12" }
         ];
 
-        const AdController = window.Adsgram ? window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID }) : null;
+        const AdController = window.Adsgram ? window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID, debug: true }) : null;
         let activeTag = 'all';
 
         function showToast(msg) {
             const t = document.getElementById('toast');
             t.innerText = msg;
             t.style.display = 'block';
-            setTimeout(() => t.style.display = 'none', 4000);
+            setTimeout(() => t.style.display = 'none', 4500);
         }
 
         function setTag(tag, el) {
@@ -203,25 +203,42 @@
             `).join('');
         }
 
+        function resetBtn(btn) {
+            btn.disabled = false;
+            btn.innerText = "Скачать";
+        }
+
         function startDownload(packId) {
             const btn = document.getElementById(`btn-${packId}`);
-            btn.disabled = true;
-            btn.innerText = "Реклама...";
 
-            if (!AdController) {
-                showToast("Ошибка загрузки Adsgram. Проверь интернет или отключи AdBlock.");
-                btn.disabled = false;
-                btn.innerText = "Скачать";
+            if (!tg.initData) {
+                showToast("Открой каталог через кнопку внутри Telegram-бота!");
                 return;
             }
 
+            if (!AdController) {
+                showToast("Скрипт Adsgram не загрузился. Отключи блокировщик рекламы или смени VPN.");
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = "Загрузка...";
+
+            const fallbackTimer = setTimeout(() => {
+                resetBtn(btn);
+                showToast("Таймаут ответа от Adsgram. Проверь интернет.");
+            }, 10000);
+
             AdController.show().then(() => {
+                clearTimeout(fallbackTimer);
+                resetBtn(btn);
                 tg.sendData(JSON.stringify({ action: "download", pack_id: packId }));
                 setTimeout(() => tg.close(), 300);
             }).catch((err) => {
-                showToast("Реклама не досмотрена или недоступна. Попробуй снова.");
-                btn.disabled = false;
-                btn.innerText = "Скачать";
+                clearTimeout(fallbackTimer);
+                resetBtn(btn);
+                const reason = err && err.description ? err.description : "Реклама не досмотрена";
+                showToast(`Ошибка: ${reason}`);
             });
         }
 
