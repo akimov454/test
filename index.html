@@ -10,11 +10,9 @@
         :root {
             --bg: #090a0f;
             --surface: #12151e;
-            --surface-hover: #181c28;
             --border: rgba(255, 255, 255, 0.08);
             --accent: #10b981;
             --accent-glow: rgba(16, 185, 129, 0.25);
-            --free: #3b82f6;
             --text: #f8fafc;
             --muted: #94a3b8;
         }
@@ -247,8 +245,14 @@
             background: linear-gradient(135deg, #3b82f6, #2563eb);
             box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
         }
+        .dl-btn.sent {
+            background: #1f2937;
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            box-shadow: none;
+        }
         .dl-btn:disabled {
-            opacity: 0.55;
+            opacity: 0.65;
             cursor: not-allowed;
         }
 
@@ -261,6 +265,67 @@
             border: 1px dashed var(--border);
             border-radius: 16px;
         }
+
+        /* Success Overlay Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(9, 10, 15, 0.85);
+            backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 200;
+        }
+        .modal-backdrop.open {
+            display: flex;
+        }
+        .modal-card {
+            background: var(--surface);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            border-radius: 20px;
+            padding: 24px 20px;
+            width: 100%;
+            max-width: 340px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+        }
+        .modal-icon {
+            width: 56px;
+            height: 56px;
+            margin: 0 auto 14px;
+            border-radius: 16px;
+            background: rgba(16, 185, 129, 0.15);
+            color: #10b981;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+        }
+        .modal-title {
+            font-size: 18px;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+        .modal-desc {
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.45;
+            margin-bottom: 18px;
+        }
+        .modal-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #fff;
+            border: none;
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
         .toast {
             position: fixed;
             bottom: 18px;
@@ -309,6 +374,17 @@
     </div>
 
     <div class="grid" id="packList"></div>
+
+    <!-- Окно подтверждения отправки файла -->
+    <div class="modal-backdrop" id="successModal">
+        <div class="modal-card">
+            <div class="modal-icon">✅</div>
+            <div class="modal-title" id="modalTitle"></div>
+            <div class="modal-desc" id="modalDesc"></div>
+            <button class="modal-btn" id="modalBtn" onclick="closeApp()"></button>
+        </div>
+    </div>
+
     <div class="toast" id="toast"></div>
 
     <script>
@@ -342,6 +418,10 @@
                 btnFree: "📥 Скачать бесплатно",
                 btnAd: "🎬 Смотреть рекламу и скачать",
                 btnLoadingAd: "Загрузка рекламы...",
+                btnSent: "✅ Отправлено в чат",
+                modalTitle: "Файл отправлен в чат!",
+                modalDesc: "Ресурспак уже ждёт тебя в переписке с ботом.",
+                modalBtn: "Перейти в чат с ботом",
                 errNoAdsgram: "Рекламный модуль не загрузился.",
                 errAdSkipped: "Реклама не досмотрена",
                 errPrefix: "Ошибка: "
@@ -357,6 +437,10 @@
                 btnFree: "📥 Download Free",
                 btnAd: "🎬 Watch Ad & Download",
                 btnLoadingAd: "Loading ad...",
+                btnSent: "✅ Sent to chat",
+                modalTitle: "File sent to chat!",
+                modalDesc: "The resource pack is waiting for you in the bot chat.",
+                modalBtn: "Open Bot Chat",
                 errNoAdsgram: "Ad module failed to load.",
                 errAdSkipped: "Ad was not completed",
                 errPrefix: "Error: "
@@ -370,8 +454,10 @@
         let packs = [];
         let loadFailed = false;
 
-        function haptic() {
-            if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+        function haptic(type = 'light') {
+            if (!tg.HapticFeedback) return;
+            if (type === 'success') tg.HapticFeedback.notificationOccurred('success');
+            else tg.HapticFeedback.impactOccurred(type);
         }
 
         function applyStaticTexts() {
@@ -379,6 +465,9 @@
             document.documentElement.lang = currentLang;
             document.getElementById("subtitleText").innerText = t.subtitle;
             document.getElementById("searchInput").placeholder = t.searchPlaceholder;
+            document.getElementById("modalTitle").innerText = t.modalTitle;
+            document.getElementById("modalDesc").innerText = t.modalDesc;
+            document.getElementById("modalBtn").innerText = t.modalBtn;
             document.getElementById("lang-ru").classList.toggle("active", currentLang === "ru");
             document.getElementById("lang-en").classList.toggle("active", currentLang === "en");
         }
@@ -397,6 +486,10 @@
             t.innerText = msg;
             t.style.display = 'block';
             setTimeout(() => t.style.display = 'none', 4500);
+        }
+
+        function closeApp() {
+            if (tg && tg.close) tg.close();
         }
 
         async function loadPacks() {
@@ -459,12 +552,28 @@
         }
 
         function sendPackToBot(packId) {
+            const t = i18n[currentLang];
+            const btn = document.getElementById(`btn-${packId}`);
+            if (btn) {
+                btn.classList.remove('free');
+                btn.classList.add('sent');
+                btn.innerText = t.btnSent;
+            }
+
+            haptic('success');
+            document.getElementById('successModal').classList.add('open');
+
             const link = `https://t.me/${BOT_USERNAME}?start=dl_${packId}`;
             if (tg && tg.openTelegramLink) {
                 tg.openTelegramLink(link);
             } else {
                 window.location.href = link;
             }
+
+            // Автоматически закрываем Mini App через 700 мс, чтобы юзер сразу увидел файл в чате
+            setTimeout(() => {
+                if (tg && tg.close) tg.close();
+            }, 700);
         }
 
         function startDownload(packId, isFree) {
@@ -486,7 +595,6 @@
 
             AdController.show().then(() => {
                 btn.disabled = false;
-                btn.innerText = t.btnAd;
                 sendPackToBot(packId);
             }).catch((err) => {
                 btn.disabled = false;
