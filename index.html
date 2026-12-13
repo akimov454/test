@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MCBE Packs Hub</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+    <style>
+        :root {
+            --bg: #0f1115;
+            --card: #181b22;
+            --accent: #22c55e;
+            --text: #f4f4f5;
+            --muted: #9ca3af;
+            --border: #27272a;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            padding: 16px;
+            max-width: 480px;
+            margin: 0 auto;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .header h1 { font-size: 20px; font-weight: 700; }
+        .badge {
+            background: rgba(34, 197, 94, 0.15);
+            color: var(--accent);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 999px;
+        }
+        .search {
+            width: 100%;
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 14px;
+            margin-bottom: 12px;
+            outline: none;
+        }
+        .tabs {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            margin-bottom: 16px;
+            padding-bottom: 4px;
+        }
+        .tab {
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            padding: 7px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .tab.active {
+            background: var(--accent);
+            color: #052e16;
+            border-color: var(--accent);
+            font-weight: 700;
+        }
+        .grid { display: flex; flex-direction: column; gap: 12px; }
+        .pack-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 14px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        .pack-icon {
+            width: 54px;
+            height: 54px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            flex-shrink: 0;
+        }
+        .pack-info { flex: 1; min-width: 0; }
+        .pack-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .pack-meta { font-size: 12px; color: var(--muted); }
+        .dl-btn {
+            background: var(--accent);
+            color: #052e16;
+            border: none;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .dl-btn:disabled { opacity: 0.5; }
+        .toast {
+            position: fixed;
+            bottom: 16px;
+            left: 16px;
+            right: 16px;
+            background: #ef4444;
+            color: #fff;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 13px;
+            text-align: center;
+            display: none;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>MCBE Packs Hub</h1>
+        <span class="badge">1.21+ Bedrock</span>
+    </div>
+
+    <input type="text" id="searchInput" class="search" placeholder="Поиск пака (Crystal, FPS, Sky...)" oninput="render()">
+
+    <div class="tabs">
+        <button class="tab active" onclick="setTag('all', this)">Все</button>
+        <button class="tab" onclick="setTag('pvp', this)">Crystal PvP</button>
+        <button class="tab" onclick="setTag('fps', this)">FPS Boost</button>
+        <button class="tab" onclick="setTag('sky', this)">Небо / Шейдеры</button>
+    </div>
+
+    <div class="grid" id="packList"></div>
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+
+        // СЮДА ВПИШЕШЬ СВОЙ BLOCK ID ИЗ ADSGRAM (вместо "int-0000")
+        const ADSGRAM_BLOCK_ID = "int-0000";
+
+        // Список паков (id должен совпадать с ключами в PACKS_DB в bot.py)
+        const packs = [
+            { id: "1", name: "16x Crystal PvP God Pack", tag: "pvp", size: "4.2 MB", dl: "14.2k", icon: "💎", color: "#1e3a8a" },
+            { id: "2", name: "FPS Boost 8x Ultra Smooth", tag: "fps", size: "1.8 MB", dl: "29.5k", icon: "⚡", color: "#14532d" },
+            { id: "3", name: "Midnight Galaxy Sky 32x", tag: "sky", size: "11.4 MB", dl: "8.9k", icon: "🌌", color: "#4c1d95" },
+            { id: "4", name: "No Fire + Short Swords", tag: "pvp", size: "3.1 MB", dl: "19.1k", icon: "🗡️", color: "#7f1d1d" },
+            { id: "5", name: "Potato PC 4x Clean UI", tag: "fps", size: "1.1 MB", dl: "41.0k", icon: "🚀", color: "#713f12" }
+        ];
+
+        const AdController = window.Adsgram ? window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID }) : null;
+        let activeTag = 'all';
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.style.display = 'block';
+            setTimeout(() => t.style.display = 'none', 4000);
+        }
+
+        function setTag(tag, el) {
+            activeTag = tag;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            el.classList.add('active');
+            render();
+        }
+
+        function render() {
+            const q = document.getElementById('searchInput').value.toLowerCase();
+            const list = document.getElementById('packList');
+            const filtered = packs.filter(p =>
+                (activeTag === 'all' || p.tag === activeTag) &&
+                p.name.toLowerCase().includes(q)
+            );
+
+            list.innerHTML = filtered.map(p => `
+                <div class="pack-card">
+                    <div class="pack-icon" style="background:${p.color}">${p.icon}</div>
+                    <div class="pack-info">
+                        <div class="pack-title">${p.name}</div>
+                        <div class="pack-meta">${p.size} • 📥 ${p.dl} скачиваний</div>
+                    </div>
+                    <button class="dl-btn" id="btn-${p.id}" onclick="startDownload('${p.id}')">Скачать</button>
+                </div>
+            `).join('');
+        }
+
+        function startDownload(packId) {
+            const btn = document.getElementById(`btn-${packId}`);
+            btn.disabled = true;
+            btn.innerText = "Реклама...";
+
+            // Если Adsgram ещё не настроен (стоит заглушка int-0000), сразу отдаём файл для теста
+            if (ADSGRAM_BLOCK_ID === "int-0000" || !AdController) {
+                tg.sendData(JSON.stringify({ action: "download", pack_id: packId }));
+                setTimeout(() => tg.close(), 300);
+                return;
+            }
+
+            AdController.show().then(() => {
+                // Реклама досмотрена — отправляем команду боту
+                tg.sendData(JSON.stringify({ action: "download", pack_id: packId }));
+                setTimeout(() => tg.close(), 300);
+            }).catch(() => {
+                showToast("Досмотри рекламу до конца, чтобы скачать файл!");
+                btn.disabled = false;
+                btn.innerText = "Скачать";
+            });
+        }
+
+        render();
+    </script>
+</body>
+</html>
