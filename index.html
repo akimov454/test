@@ -151,8 +151,7 @@
         tg.ready();
         tg.expand();
 
-        // ВСТАВЬ СЮДА НОВЫЙ UNIT ID ОТ ADSGRAM
-        const ADSGRAM_BLOCK_ID = "СЮДА_НОВЫЙ_UNIT_ID";
+        const ADSGRAM_BLOCK_ID = "65354";
         const AdController = window.Adsgram ? window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID, debug: false }) : null;
 
         let packs = [];
@@ -166,7 +165,6 @@
 
         async function loadPacks() {
             try {
-                // ?v=Date.now() сбрасывает кэш GitHub Pages, чтобы новые паки появлялись сразу
                 const res = await fetch(`packs.json?v=${Date.now()}`);
                 if (!res.ok) throw new Error("Файл packs.json ещё не создан");
                 packs = await res.json();
@@ -187,8 +185,7 @@
                 return;
             }
 
-            list.innerHTML = filtered.map((p, index) => {
-                // Самый первый (старый) пак делаем бесплатным без рекламы для прохождения модерации Adsgram (п. 4)
+            list.innerHTML = filtered.map((p) => {
                 const isFree = p.free === true;
                 return `
                 <div class="pack-card">
