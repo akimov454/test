@@ -156,10 +156,8 @@
         tg.ready();
         tg.expand();
 
-        // СЮДА ВПИШЕШЬ СВОЙ BLOCK ID ИЗ ADSGRAM (вместо "int-0000")
-        const ADSGRAM_BLOCK_ID = "int-0000";
+        const ADSGRAM_BLOCK_ID = "61179";
 
-        // Список паков (id должен совпадать с ключами в PACKS_DB в bot.py)
         const packs = [
             { id: "1", name: "16x Crystal PvP God Pack", tag: "pvp", size: "4.2 MB", dl: "14.2k", icon: "💎", color: "#1e3a8a" },
             { id: "2", name: "FPS Boost 8x Ultra Smooth", tag: "fps", size: "1.8 MB", dl: "29.5k", icon: "⚡", color: "#14532d" },
@@ -210,19 +208,18 @@
             btn.disabled = true;
             btn.innerText = "Реклама...";
 
-            // Если Adsgram ещё не настроен (стоит заглушка int-0000), сразу отдаём файл для теста
-            if (ADSGRAM_BLOCK_ID === "int-0000" || !AdController) {
-                tg.sendData(JSON.stringify({ action: "download", pack_id: packId }));
-                setTimeout(() => tg.close(), 300);
+            if (!AdController) {
+                showToast("Ошибка загрузки Adsgram. Проверь интернет или отключи AdBlock.");
+                btn.disabled = false;
+                btn.innerText = "Скачать";
                 return;
             }
 
             AdController.show().then(() => {
-                // Реклама досмотрена — отправляем команду боту
                 tg.sendData(JSON.stringify({ action: "download", pack_id: packId }));
                 setTimeout(() => tg.close(), 300);
-            }).catch(() => {
-                showToast("Досмотри рекламу до конца, чтобы скачать файл!");
+            }).catch((err) => {
+                showToast("Реклама не досмотрена или недоступна. Попробуй снова.");
                 btn.disabled = false;
                 btn.innerText = "Скачать";
             });
