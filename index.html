@@ -8,79 +8,155 @@
     <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
     <style>
         :root {
-            --bg: #0f1115;
-            --card: #181b22;
-            --accent: #22c55e;
-            --text: #f4f4f5;
-            --muted: #9ca3af;
-            --border: #27272a;
+            --bg: #090a0f;
+            --surface: #12151e;
+            --surface-hover: #181c28;
+            --border: rgba(255, 255, 255, 0.08);
+            --accent: #10b981;
+            --accent-glow: rgba(16, 185, 129, 0.25);
+            --free: #3b82f6;
+            --text: #f8fafc;
+            --muted: #94a3b8;
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
         body {
             background: var(--bg);
+            background-image: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.12), transparent 55%);
             color: var(--text);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            padding: 16px;
+            font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+            padding: 16px 16px 32px;
             max-width: 480px;
             margin: 0 auto;
+            min-height: 100vh;
         }
-        .header {
+
+        /* Top Bar */
+        .topbar {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 8px;
-            gap: 8px;
+            margin-bottom: 14px;
         }
-        .header h1 { font-size: 20px; font-weight: 700; }
-        .header-right {
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .brand-logo {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #10b981, #059669);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 4px 14px var(--accent-glow);
+        }
+        .brand-title {
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+        }
+        .brand-sub {
+            font-size: 11px;
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        /* Segmented Language Switcher */
+        .lang-switch {
+            display: flex;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 3px;
+            gap: 2px;
+        }
+        .lang-opt {
+            border: none;
+            background: transparent;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 5px 9px;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .lang-opt.active {
+            background: #232838;
+            color: var(--text);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Info Banner */
+        .info-banner {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px 12px;
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.45;
+            margin-bottom: 14px;
             display: flex;
             align-items: center;
             gap: 8px;
         }
-        .badge {
-            background: rgba(34, 197, 94, 0.15);
-            color: var(--accent);
-            font-size: 12px;
-            font-weight: 600;
-            padding: 4px 10px;
-            border-radius: 999px;
+
+        /* Search Box */
+        .search-wrap {
+            position: relative;
+            margin-bottom: 16px;
         }
-        .lang-btn {
-            background: var(--card);
-            border: 1px solid var(--border);
-            color: var(--text);
-            font-size: 12px;
-            font-weight: 700;
-            padding: 4px 10px;
-            border-radius: 8px;
-            cursor: pointer;
-        }
-        .subtitle {
-            font-size: 12px;
+        .search-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 14px;
             color: var(--muted);
-            margin-bottom: 14px;
-            line-height: 1.4;
+            pointer-events: none;
         }
         .search {
             width: 100%;
-            background: var(--card);
+            background: var(--surface);
             border: 1px solid var(--border);
             color: var(--text);
-            padding: 12px 14px;
+            padding: 12px 14px 12px 38px;
             border-radius: 12px;
             font-size: 14px;
-            margin-bottom: 14px;
             outline: none;
+            transition: border-color 0.2s;
         }
-        .grid { display: flex; flex-direction: column; gap: 12px; }
+        .search:focus {
+            border-color: var(--accent);
+        }
+
+        /* Pack Cards */
+        .grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
         .pack-card {
-            background: var(--card);
+            background: var(--surface);
             border: 1px solid var(--border);
             border-radius: 16px;
             padding: 14px;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 12px;
+            transition: transform 0.15s ease, border-color 0.2s ease;
+        }
+        .pack-card:active {
+            transform: scale(0.99);
         }
         .pack-top {
             display: flex;
@@ -88,77 +164,149 @@
             align-items: center;
         }
         .pack-icon {
-            width: 46px;
-            height: 46px;
-            border-radius: 12px;
-            background: #1e3a8a;
+            width: 48px;
+            height: 48px;
+            border-radius: 13px;
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 22px;
             flex-shrink: 0;
+            border: 1px solid rgba(255, 255, 255, 0.1);
         }
-        .pack-info { flex: 1; min-width: 0; }
+        .pack-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .pack-title-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-bottom: 4px;
+        }
         .pack-title {
             font-size: 15px;
-            font-weight: 600;
-            margin-bottom: 3px;
+            font-weight: 700;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
-        .pack-meta { font-size: 12px; color: var(--muted); }
+        .pack-id {
+            font-size: 11px;
+            color: var(--muted);
+            background: rgba(255, 255, 255, 0.05);
+            padding: 2px 7px;
+            border-radius: 6px;
+            flex-shrink: 0;
+        }
+        .pack-meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+        .tag-pill {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 7px;
+            border-radius: 6px;
+        }
+        .tag-free {
+            background: rgba(59, 130, 246, 0.15);
+            color: #60a5fa;
+        }
+        .tag-ad {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+        }
+
+        /* Buttons */
         .dl-btn {
             width: 100%;
-            background: var(--accent);
-            color: #052e16;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #ffffff;
             border: none;
-            padding: 10px 14px;
-            border-radius: 10px;
+            padding: 11px 16px;
+            border-radius: 11px;
             font-size: 13px;
             font-weight: 700;
             cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+            transition: opacity 0.2s, transform 0.1s;
+        }
+        .dl-btn:active {
+            transform: scale(0.98);
         }
         .dl-btn.free {
-            background: rgba(59, 130, 246, 0.2);
-            color: #60a5fa;
-            border: 1px solid rgba(59, 130, 246, 0.4);
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
         }
-        .dl-btn:disabled { opacity: 0.5; }
+        .dl-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
         .empty {
             text-align: center;
             color: var(--muted);
-            padding: 40px 16px;
+            padding: 48px 16px;
             font-size: 14px;
+            background: var(--surface);
+            border: 1px dashed var(--border);
+            border-radius: 16px;
         }
         .toast {
             position: fixed;
-            bottom: 16px;
+            bottom: 18px;
             left: 16px;
             right: 16px;
+            max-width: 448px;
+            margin: 0 auto;
             background: #ef4444;
             color: #fff;
             padding: 12px 16px;
             border-radius: 12px;
             font-size: 13px;
+            font-weight: 600;
             text-align: center;
             display: none;
             z-index: 100;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
         }
     </style>
 </head>
 <body>
 
-    <div class="header">
-        <h1>MCBE Packs Hub</h1>
-        <div class="header-right">
-            <span class="badge">1.21+ Bedrock</span>
-            <button class="lang-btn" id="langBtn" onclick="toggleLang()">EN</button>
+    <div class="topbar">
+        <div class="brand">
+            <div class="brand-logo">⛏️</div>
+            <div>
+                <div class="brand-title">MCBE Packs</div>
+                <div class="brand-sub">Bedrock 1.21+ Hub</div>
+            </div>
+        </div>
+
+        <div class="lang-switch">
+            <button class="lang-opt" id="lang-ru" onclick="setLang('ru')">RU</button>
+            <button class="lang-opt" id="lang-en" onclick="setLang('en')">EN</button>
         </div>
     </div>
-    <p class="subtitle" id="subtitleText"></p>
 
-    <input type="text" id="searchInput" class="search" oninput="render()">
+    <div class="info-banner">
+        <span>💡</span>
+        <span id="subtitleText"></span>
+    </div>
+
+    <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" class="search" oninput="render()">
+    </div>
 
     <div class="grid" id="packList"></div>
     <div class="toast" id="toast"></div>
@@ -167,43 +315,54 @@
         const tg = window.Telegram.WebApp;
         tg.ready();
         tg.expand();
+        if (tg.setHeaderColor) tg.setHeaderColor('#090a0f');
+        if (tg.setBackgroundColor) tg.setBackgroundColor('#090a0f');
 
         const BOT_USERNAME = "mcbe_dsfsdfpacks_hub_bot";
         const ADSGRAM_BLOCK_ID = "65354";
         const AdController = window.Adsgram ? window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID, debug: false }) : null;
 
+        const iconStyles = [
+            { icon: "⚔️", bg: "linear-gradient(135deg, #1e3a8a, #1d4ed8)" },
+            { icon: "💎", bg: "linear-gradient(135deg, #065f46, #047857)" },
+            { icon: "⚡", bg: "linear-gradient(135deg, #78350f, #b45309)" },
+            { icon: "🌌", bg: "linear-gradient(135deg, #4c1d95, #6d28d9)" },
+            { icon: "🔥", bg: "linear-gradient(135deg, #7f1d1d, #b91c1c)" }
+        ];
+
         const i18n = {
             ru: {
-                subtitle: "Выбери ресурспак. Первый пак доступен бесплатно, остальные — после просмотра короткой рекламы.",
-                searchPlaceholder: "Поиск пака по названию...",
+                subtitle: "Первый пак доступен бесплатно, остальные открываются сразу после короткой рекламы.",
+                searchPlaceholder: "Поиск ресурспака...",
                 loading: "Загрузка каталога...",
-                emptyNoPacks: "Пока нет загруженных паков. Отправь .mcpack файл боту!",
-                emptyNotFound: "Ничего не найдено",
+                emptyNoPacks: "Каталог пуст. Отправь .mcpack файл боту!",
+                emptyNotFound: "По запросу ничего не найдено",
+                badgeFree: "Бесплатно",
+                badgeAd: "За рекламу",
                 btnFree: "📥 Скачать бесплатно",
                 btnAd: "🎬 Смотреть рекламу и скачать",
                 btnLoadingAd: "Загрузка рекламы...",
-                errNoAdsgram: "Скрипт Adsgram не загрузился.",
+                errNoAdsgram: "Рекламный модуль не загрузился.",
                 errAdSkipped: "Реклама не досмотрена",
-                errPrefix: "Ошибка: ",
-                switchLabel: "EN"
+                errPrefix: "Ошибка: "
             },
             en: {
-                subtitle: "Choose a resource pack. The first pack is free, others unlock after watching a short ad.",
-                searchPlaceholder: "Search packs by name...",
+                subtitle: "The first pack is free, others unlock instantly after watching a short ad.",
+                searchPlaceholder: "Search resource packs...",
                 loading: "Loading catalog...",
-                emptyNoPacks: "No packs uploaded yet. Send a .mcpack file to the bot!",
-                emptyNotFound: "Nothing found",
+                emptyNoPacks: "No packs yet. Send a .mcpack file to the bot!",
+                emptyNotFound: "No matching packs found",
+                badgeFree: "Free",
+                badgeAd: "Rewarded Ad",
                 btnFree: "📥 Download Free",
                 btnAd: "🎬 Watch Ad & Download",
                 btnLoadingAd: "Loading ad...",
-                errNoAdsgram: "Adsgram script failed to load.",
+                errNoAdsgram: "Ad module failed to load.",
                 errAdSkipped: "Ad was not completed",
-                errPrefix: "Error: ",
-                switchLabel: "RU"
+                errPrefix: "Error: "
             }
         };
 
-        // Определяем язык из Telegram или localStorage (СНГ -> ru, остальные -> en)
         const tgLang = tg.initDataUnsafe?.user?.language_code || navigator.language || "en";
         const cisLangs = ["ru", "uk", "be", "kk"];
         let currentLang = localStorage.getItem("mcbe_lang") || (cisLangs.some(l => tgLang.toLowerCase().startsWith(l)) ? "ru" : "en");
@@ -211,16 +370,23 @@
         let packs = [];
         let loadFailed = false;
 
+        function haptic() {
+            if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+        }
+
         function applyStaticTexts() {
             const t = i18n[currentLang];
             document.documentElement.lang = currentLang;
             document.getElementById("subtitleText").innerText = t.subtitle;
             document.getElementById("searchInput").placeholder = t.searchPlaceholder;
-            document.getElementById("langBtn").innerText = t.switchLabel;
+            document.getElementById("lang-ru").classList.toggle("active", currentLang === "ru");
+            document.getElementById("lang-en").classList.toggle("active", currentLang === "en");
         }
 
-        function toggleLang() {
-            currentLang = currentLang === "ru" ? "en" : "ru";
+        function setLang(lang) {
+            if (currentLang === lang) return;
+            haptic();
+            currentLang = lang;
             localStorage.setItem("mcbe_lang", currentLang);
             applyStaticTexts();
             render();
@@ -266,13 +432,23 @@
 
             list.innerHTML = filtered.map((p) => {
                 const isFree = p.free === true;
+                const styleObj = iconStyles[parseInt(p.id, 10) % iconStyles.length] || iconStyles[0];
                 return `
                 <div class="pack-card">
                     <div class="pack-top">
-                        <div class="pack-icon">📦</div>
+                        <div class="pack-icon" style="background: ${styleObj.bg}">${styleObj.icon}</div>
                         <div class="pack-info">
-                            <div class="pack-title">${p.name}</div>
-                            <div class="pack-meta">${p.size || 'MCBE Pack'} • ID #${p.id}</div>
+                            <div class="pack-title-row">
+                                <div class="pack-title">${p.name}</div>
+                                <span class="pack-id">#${p.id}</span>
+                            </div>
+                            <div class="pack-meta">
+                                <span>${p.size || 'MCBE Pack'}</span>
+                                <span>•</span>
+                                <span class="tag-pill ${isFree ? 'tag-free' : 'tag-ad'}">
+                                    ${isFree ? t.badgeFree : t.badgeAd}
+                                </span>
+                            </div>
                         </div>
                     </div>
                     <button class="dl-btn ${isFree ? 'free' : ''}" id="btn-${p.id}" onclick="startDownload('${p.id}', ${isFree})">
@@ -292,6 +468,7 @@
         }
 
         function startDownload(packId, isFree) {
+            haptic();
             const t = i18n[currentLang];
             if (isFree) {
                 sendPackToBot(packId);
